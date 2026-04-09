@@ -3,312 +3,649 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MindsetOS Pro - Ultimate Edition</title>
+    <title>MindsetOS - Ultimate Scientific Framework</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Noto+Sans+Sinhala:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Noto+Sans+Sinhala:wght@400;600;800;900&display=swap" rel="stylesheet">
     
     <style>
-        :root {
-            --font-main: 'Inter', 'Noto Sans Sinhala', sans-serif;
-        }
-        body { 
-            font-family: var(--font-main);
-            scroll-behavior: smooth;
-        }
-        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
-        .animate-slide-up { animation: slideUp 0.5s ease-out forwards; }
+        :root { --font-main: 'Inter', 'Noto Sans Sinhala', sans-serif; }
+        body { font-family: var(--font-main); scroll-behavior: smooth; background-color: #f8fafc; }
+        
+        /* Animations */
+        .animate-fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        .animate-slide-up { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .animate-pulse-slow { animation: pulse 3s infinite; }
         
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes slideUp { 
-            from { opacity: 0; transform: translateY(15px); } 
-            to { opacity: 1; transform: translateY(0); } 
-        }
-
-        .glass {
-            background: rgba(255, 255, 255, 0.8);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-        }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
         
-        /* Custom Progress Bar Glow */
-        .progress-glow {
-            box-shadow: 0 0 15px rgba(79, 70, 229, 0.4);
+        /* Glassmorphism & Effects */
+        .glass-nav { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(16px); border-right: 1px solid rgba(226, 232, 240, 0.8); }
+        .progress-glow { box-shadow: 0 0 20px rgba(99, 102, 241, 0.5); }
+        .card-hover:hover { transform: translateY(-5px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .timer-circle {
+            background: conic-gradient(#4f46e5 var(--progress), #e2e8f0 0deg);
+            border-radius: 50%;
         }
     </style>
 </head>
-<body class="bg-[#f8fafc] text-slate-900 selection:bg-indigo-100 overflow-x-hidden">
+<body class="text-slate-900 overflow-x-hidden selection:bg-indigo-100 selection:text-indigo-900">
 
     <div id="app-root"></div>
 
     <script>
-        // --- App State ---
-        const appId = "mindset-os-ultimate-v2";
-        let activeTab = 'home';
-        let selectedArticleId = null;
-        let user = { name: '', joined: '' };
-        let isNewUser = true;
-        let habits = [];
-        let historyData = [];
+        // ==========================================
+        // 1. STATE MANAGEMENT & DATA
+        // ==========================================
+        const appId = "mindset-os-ultimate-v5";
+        
+        let state = {
+            activeTab: 'home',
+            selectedArticleId: null,
+            isNewUser: true,
+            user: { name: '', joined: '', targetDate: '' },
+            habits: [], // {id, text, category, completed}
+            history: [], // {date, score}
+            reflections: {} // {'date': 'text'}
+        };
 
-        // --- All Detailed Articles ---
+        // Timer State
+        let timerState = {
+            mode: 'focus', // 'focus' (25m) or 'break' (5m)
+            timeLeft: 25 * 60,
+            isRunning: false,
+            interval: null
+        };
+
+        const categories = {
+            'Study': { name: 'අධ්‍යාපනය', color: 'bg-blue-100 text-blue-700 border-blue-200' },
+            'Health': { name: 'සෞඛ්‍යය', color: 'bg-green-100 text-green-700 border-green-200' },
+            'Work': { name: 'ව්‍යාපාර/රැකියා', color: 'bg-orange-100 text-orange-700 border-orange-200' },
+            'Other': { name: 'වෙනත්', color: 'bg-slate-100 text-slate-700 border-slate-200' }
+        };
+
         const articles = [
             {
                 id: "atomic-habits", title: "Atomic Habits: පුරුදු ඇති කරගන්නා විද්‍යාත්මක මග", author: "James Clear", category: "විනය & පුරුදු", icon: "target", color: "text-orange-500", readTime: "විනාඩි 12",
                 excerpt: "ජීවිතය වෙනස් කර ගැනීමට ලොකු ඉලක්ක නොව, කුඩා (Atomic) පුරුදු ප්‍රමාණවත් බව මෙහිදී පැහැදිලි කෙරේ.",
-                intro: "James Clear ගේ Atomic Habits යනු පුරුදු වෙනස් කිරීම පිළිබඳ ලොව පිළිගත් සාර්ථකම ක්‍රමවේදයයි. මෙහිදී අවධානය යොමු කරන්නේ ප්‍රතිඵලයට නොව, ක්‍රියාවලියටයි (Systems over Goals).",
+                intro: "අවධානය යොමු කරන්නේ ප්‍රතිඵලයට නොව, ක්‍රියාවලියටයි (Systems over Goals).",
                 sections: [
-                    { title: "1. 1% කින් දියුණු වීම", text: "සෑම දිනකම ඔබ කරන වැඩ 1% කින් දියුණු කළහොත්, වසර අවසානයේ ඔබ 37 ගුණයකින් දක්ෂයෙකු බවට පත්වේ. මෙය සංයුක්ත පොලිය (Compound Interest) මෙන් ක්‍රියා කරයි." },
-                    { title: "2. තත්පර 2 නීතිය", text: "ඕනෑම පුරුද්දක් ආරම්භ කිරීමේදී එය විනාඩි 2කට වඩා අඩු කාලයකින් කළ හැකි මට්ටමකට සරල කරන්න. උදාහරණයක් ලෙස 'පොතක් කියවීම' වෙනුවට 'එක් පිටුවක් කියවීම' ලෙස ආරම්භ කරන්න." },
-                    { title: "3. අනන්‍යතාවය වෙනස් කිරීම", text: "පුරුද්දක් ඇති කර ගැනීමට වඩා වැදගත් වන්නේ ඔබේ අනන්‍යතාවය (Identity) වෙනස් කිරීමයි. 'මම පොතක් කියවන කෙනෙක්' වෙනුවට 'මම පාඨකයෙක්' ලෙස සිතන්න." }
+                    { title: "1. 1% කින් දියුණු වීම", text: "සෑම දිනකම ඔබ කරන වැඩ 1% කින් දියුණු කළහොත්, වසර අවසානයේ ඔබ 37 ගුණයකින් දක්ෂයෙකු බවට පත්වේ." },
+                    { title: "2. තත්පර 2 නීතිය", text: "ඕනෑම පුරුද්දක් ආරම්භ කිරීමේදී එය විනාඩි 2කට වඩා අඩු කාලයකින් කළ හැකි මට්ටමකට සරල කරන්න." }
                 ],
-                science: "මොළයේ ඇති Basal Ganglia කොටස පුරුදු ගබඩා කිරීමට වගකියයි. පුරුද්දක් නැවත නැවත කරන විට ස්නායු අතර Myelin තට්ටුව ශක්තිමත් වී එය ඉබේම කෙරෙන කාර්යයක් බවට පත්වේ."
+                science: "මොළයේ ඇති Basal Ganglia කොටස පුරුදු ගබඩා කිරීමට වගකියයි."
             },
             {
-                id: "dopamine-detox", title: "Dopamine Detox: අවධානය සහ උනන්දුව නැවත ලබාගැනීම", author: "Dr. Andrew Huberman", category: "Neuroscience", icon: "zap", color: "text-blue-500", readTime: "විනාඩි 15",
+                id: "dopamine-detox", title: "Dopamine Detox: අවධානය නැවත ලබාගැනීම", author: "Dr. Andrew Huberman", category: "Neuroscience", icon: "zap", color: "text-blue-500", readTime: "විනාඩි 15",
                 excerpt: "නූතන ලෝකයේ අපේ මොළය ඩොපමින් වලින් වැසී ගොස් ඇත. මෙය පාලනය කරන්නේ කෙසේද?",
-                intro: "ඩොපමින් යනු 'සතුටේ හෝමෝනය' නොව, 'අපේක්ෂාවේ හෝමෝනයයි'. සමාජ මාධ්‍ය සහ ක්ෂණික විනෝදය නිසා අපේ ඩොපමින් මට්ටම අසාමාන්‍ය ලෙස ඉහළ ගොස් ඇත.",
+                intro: "සමාජ මාධ්‍ය නිසා අපේ ඩොපමින් මට්ටම අසාමාන්‍ය ලෙස ඉහළ ගොස් ඇත.",
                 sections: [
-                    { title: "1. ඩොපමින් බේස්ලයින් බිඳවැටීම", text: "අධික ලෙස උත්තේජනය ලැබෙන විට (TikTok/Shorts), මොළය තමන්ගේ ඩොපමින් මට්ටම පහළ හෙළයි (Downregulation). එවිට සාමාන්‍ය වැදගත් වැඩක් කිරීමට අපට උනන්දුවක් ඇති නොවේ." },
-                    { title: "2. ඩොපමින් ඩෙටොක්ස් කරන්නේ කෙසේද?", text: "සෑම දිනකම උදෑසන අවදි වී පළමු පැය තුළ දුරකථනය භාවිතා නොකරන්න. සති අන්තයක සම්පූර්ණයෙන්ම ඩිජිටල් උපාංග වලින් ඈත් වී මොළයට 'විවේකයක්' ලබා දෙන්න." }
+                    { title: "1. ඩොපමින් බේස්ලයින් බිඳවැටීම", text: "අධික ලෙස උත්තේජනය ලැබෙන විට මොළය ඩොපමින් මට්ටම පහළ හෙළයි." },
+                    { title: "2. පාලනය කරන අයුරු", text: "උදෑසන අවදි වී පළමු පැය තුළ දුරකථනය භාවිතා නොකරන්න." }
                 ],
-                science: "Prefrontal Cortex එක අපේ තීරණ ගැනීමට වගකියයි. අධික ඩොපමින් නිසා මෙය දුර්වල වන අතර, එය පාලනය කිරීමෙන් නැවත විනය ගොඩනැගිය හැකිය."
+                science: "Prefrontal Cortex එක අපේ තීරණ ගැනීමට වගකියයි. අධික ඩොපමින් නිසා මෙය දුර්වල වේ."
             },
             {
-                id: "sleep-science", title: "නින්දේ විද්‍යාව: මතකය සහ ශක්තිය අලුත් කිරීම", author: "Dr. Matthew Walker", category: "සෞඛ්‍යය & මතකය", icon: "moon", color: "text-indigo-500", readTime: "විනාඩි 10",
+                id: "sleep-science", title: "නින්දේ විද්‍යාව: මතකය අලුත් කිරීම", author: "Dr. Matthew Walker", category: "සෞඛ්‍යය", icon: "moon", color: "text-indigo-500", readTime: "විනාඩි 10",
                 excerpt: "නින්ද යනු කම්මැලිකමක් නොව, මොළයේ දත්ත ගබඩා කිරීමේ ප්‍රධානතම ක්‍රියාවලියයි.",
-                intro: "Why We Sleep ග්‍රන්ථයට අනුව, නින්ද නොමැති වීම අපගේ බුද්ධිය සහ ප්‍රතිශක්තිය විනාශ කරන ප්‍රධාන සාධකයකි.",
+                intro: "නින්ද නොමැති වීම අපගේ බුද්ධිය සහ ප්‍රතිශක්තිය විනාශ කරයි.",
                 sections: [
-                    { title: "1. REM සහ NREM නින්ද", text: "NREM නින්දේදී අපගේ ශරීරය අලුත් වැඩියා වේ. REM නින්දේදී අප දවල් කාලයේ ඉගෙන ගත් දේවල් දිගුකාලීන මතකයට (Long-term memory) ගබඩා වේ." },
-                    { title: "2. නින්දට බාධා කරන දේවල්", text: "නින්දට පෙර දුරකථන තිරයෙන් නිකුත් වන Blue Light මගින් Melatonin හෝමෝනය නිපදවීම 50% කින් අඩු කරයි." }
+                    { title: "1. REM සහ NREM නින්ද", text: "REM නින්දේදී අප දවල් කාලයේ ඉගෙන ගත් දේවල් දිගුකාලීන මතකයට ගබඩා වේ." },
+                    { title: "2. නින්දට බාධා", text: "නින්දට පෙර දුරකථන බැලීමෙන් Melatonin නිපදවීම 50% කින් අඩු කරයි." }
                 ],
-                science: "නින්දේදී මොළයේ ඇති ග්ලිම්ෆැටික් පද්ධතිය (Glymphatic system) ක්‍රියාත්මක වී, දිවා කාලයේ මොළයේ එකතු වූ විෂ ද්‍රව්‍ය සෝදා හරියි."
+                science: "නින්දේදී මොළයේ ග්ලිම්ෆැටික් පද්ධතිය ක්‍රියාත්මක වී විෂ ද්‍රව්‍ය සෝදා හරියි."
             },
             {
-                id: "procrastination", title: "වැඩ කල්දැමීම (Procrastination) විද්‍යාත්මකව නැවැත්වීම", author: "Tim Pychyl", category: "ඵලදායිතාව", icon: "coffee", color: "text-emerald-500", readTime: "විනාඩි 8",
+                id: "procrastination", title: "වැඩ කල්දැමීම (Procrastination) නැවැත්වීම", author: "Tim Pychyl", category: "ඵලදායිතාව", icon: "coffee", color: "text-emerald-500", readTime: "විනාඩි 8",
                 excerpt: "අපි වැඩ කල් දමන්නේ කම්මැලි නිසා නොව, අපේ මොළය ඍණාත්මක හැඟීම් වලට දක්වන ප්‍රතිචාරයක් නිසාවෙනි.",
-                intro: "වැඩ කල්දැමීම යනු කාලය කළමනාකරණය කිරීමේ ගැටලුවක් නොව, හැඟීම් කළමනාකරණය කිරීමේ ගැටලුවකි.",
+                intro: "වැඩ කල්දැමීම යනු කාලය නොව, හැඟීම් කළමනාකරණය කිරීමේ ගැටලුවකි.",
                 sections: [
-                    { title: "1. ඇයි අපි වැඩ කල් දමන්නේ?", text: "යම් වැඩක් දුෂ්කර යැයි අපට දැනෙන විට, මොළය එය 'තර්ජනයක්' ලෙස දකී. එවිට ක්ෂණික සහනයක් ගෙන දෙන දෙයකට මොළය අපව යොමු කරයි." },
-                    { title: "2. The 5-Minute Rule", text: "කල් දමන ඕනෑම වැඩක් 'මම මේක විනාඩි 5ක් විතරක් කරනවා' කියා පටන් ගන්න. බොහෝ විට එම කාලය අවසානයේ දිගටම වැඩ කිරීමට මනස සූදානම් වේ." }
+                    { title: "1. ඇයි අපි කල් දමන්නේ?", text: "වැඩක් දුෂ්කර යැයි දැනෙන විට මොළය එය 'තර්ජනයක්' ලෙස දකී." },
+                    { title: "2. The 5-Minute Rule", text: "කල් දමන ඕනෑම වැඩක් 'විනාඩි 5ක් පමණක් කරනවා' කියා පටන් ගන්න." }
                 ],
-                science: "වැඩක් ආරම්භ කිරීමට පෙර අපගේ Amygdala (භීතිය පාලනය කරන කොටස) සක්‍රීය වේ. වැඩය ආරම්භ කළ විගස එම බිය පහව ගොස් Prefrontal Cortex ක්‍රියාත්මක වේ."
+                science: "වැඩක් ආරම්භ කිරීමට පෙර Amygdala සක්‍රීය වේ. වැඩය ආරම්භ කළ විගස බිය පහව යයි."
             },
             {
-                id: "stress-management", title: "ආතතිය පාලනය: Cortisol අවම කරන ක්‍රම", author: "Dr. Robert Sapolsky", category: "මානසික සෞඛ්‍යය", icon: "activity", color: "text-rose-500", readTime: "විනාඩි 11",
-                excerpt: "දීර්ඝකාලීන මානසික ආතතිය අපගේ මතකය දුර්වල කර ශරීරය ලෙඩ කරයි. එය වළක්වන්නේ කෙසේද?",
-                intro: "කෙටිකාලීන ආතතිය අපට ප්‍රයෝජනවත් වුවත්, දීර්ඝකාලීන ආතතිය අපගේ මොළය සංකෝචනය කරයි.",
+                id: "stress-management", title: "ආතතිය පාලනය: Cortisol අවම කිරීම", author: "Dr. Robert Sapolsky", category: "මානසික සෞඛ්‍යය", icon: "activity", color: "text-rose-500", readTime: "විනාඩි 11",
+                excerpt: "දීර්ඝකාලීන මානසික ආතතිය අපගේ මතකය දුර්වල කරයි.",
+                intro: "කෙටිකාලීන ආතතිය ප්‍රයෝජනවත් වුවත්, දීර්ඝකාලීන ආතතිය මොළය සංකෝචනය කරයි.",
                 sections: [
-                    { title: "1. කෝටිසෝල් (Cortisol) හෝමෝනය", text: "අපි දිගින් දිගටම ප්‍රශ්න ගැන සිතන විට ශරීරයේ Cortisol අගය ඉහළ යයි. මෙය නින්දට බාධා කර, රුධිර පීඩනය වැඩි කරයි." },
-                    { title: "2. විද්‍යාත්මක හුස්ම ගැනීම", text: "ආතතිය ක්ෂණිකව අඩු කරගැනීමට: ගැඹුරු හුස්මක් ගෙන, එහි කෙළවරේදී තවත් කුඩා හුස්මක් ගෙන, ඉන්පසු සෙමින් හුස්ම පිට කරන්න." }
+                    { title: "1. කෝටිසෝල් (Cortisol)", text: "අපි දිගින් දිගටම ප්‍රශ්න ගැන සිතන විට ශරීරයේ Cortisol අගය ඉහළ යයි." },
+                    { title: "2. විද්‍යාත්මක හුස්ම ගැනීම", text: "ගැඹුරු හුස්මක් ගෙන, එහි කෙළවරේදී තවත් කුඩා හුස්මක් ගෙන, සෙමින් පිට කරන්න." }
                 ],
-                science: "ආතතිය නිසා මොළයේ Hippocampus ප්‍රදේශයේ නියුරෝන විනාශ වේ. නිවැරදි හුස්ම ගැනීම් මගින් Parasympathetic පද්ධතිය සක්‍රීය වී එම විනාශය වළක්වයි."
+                science: "ආතතිය නිසා මොළයේ Hippocampus හි නියුරෝන විනාශ වේ."
             }
         ];
 
-        // --- Core Functions ---
-        function init() {
-            const data = localStorage.getItem(appId);
-            if (data) {
-                const p = JSON.parse(data);
-                user = p.user; habits = p.habits; historyData = p.history; isNewUser = false;
+        // ==========================================
+        // 2. CORE LOGIC
+        // ==========================================
+        function initApp() {
+            const saved = localStorage.getItem(appId);
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (parsed.user && parsed.user.name) {
+                    state = { ...state, ...parsed, isNewUser: false };
+                }
             }
             render();
         }
 
-        function save() {
-            if (!isNewUser) localStorage.setItem(appId, JSON.stringify({ user, habits, history: historyData }));
+        function saveData() {
+            if (!state.isNewUser) {
+                localStorage.setItem(appId, JSON.stringify({
+                    user: state.user, habits: state.habits, history: state.history, reflections: state.reflections
+                }));
+            }
         }
 
-        function switchTab(t) { activeTab = t; selectedArticleId = null; render(); }
-        function viewArt(id) { selectedArticleId = id; activeTab = 'library'; render(); }
+        function updateProgressHistory() {
+            const today = new Date().toLocaleDateString('si-LK');
+            const score = state.habits.length ? Math.round((state.habits.filter(h => h.completed).length / state.habits.length) * 100) : 0;
+            state.history = [...state.history.filter(d => d.date !== today), { date: today, score }].slice(-14);
+            saveData();
+        }
 
+        // ==========================================
+        // 3. ACTION HANDLERS
+        // ==========================================
         function handleStart() {
-            const n = document.getElementById('u-name').value;
-            if (n.trim()) { user = { name: n, joined: new Date().toLocaleDateString('si-LK') }; isNewUser = false; save(); render(); }
+            const name = document.getElementById('init-name').value.trim();
+            const date = document.getElementById('init-date').value;
+            if (name) {
+                state.user = { name, joined: new Date().toLocaleDateString('si-LK'), targetDate: date };
+                state.isNewUser = false;
+                saveData();
+                render();
+            }
+        }
+
+        function switchTab(tab) {
+            state.activeTab = tab;
+            state.selectedArticleId = null;
+            render();
+        }
+
+        function viewArticle(id) {
+            state.selectedArticleId = id;
+            state.activeTab = 'library';
+            render();
         }
 
         function addHabit() {
-            const i = document.getElementById('h-in');
-            if (i.value.trim()) { habits.unshift({ id: Date.now(), text: i.value, completed: false }); i.value = ''; updateHist(); save(); render(); }
+            const text = document.getElementById('habit-text').value.trim();
+            const category = document.getElementById('habit-cat').value;
+            if (text) {
+                state.habits.unshift({ id: Date.now(), text, category, completed: false });
+                updateProgressHistory();
+                render();
+            }
         }
 
-        function toggleH(id) { habits = habits.map(h => h.id === id ? { ...h, completed: !h.completed } : h); updateHist(); save(); render(); }
-        function delH(id) { habits = habits.filter(h => h.id !== id); updateHist(); save(); render(); }
+        function toggleHabit(id) {
+            state.habits = state.habits.map(h => h.id === id ? { ...h, completed: !h.completed } : h);
+            updateProgressHistory();
+            render();
+        }
 
-        function updateHist() {
+        function deleteHabit(id) {
+            state.habits = state.habits.filter(h => h.id !== id);
+            updateProgressHistory();
+            render();
+        }
+
+        function saveJournal() {
+            const text = document.getElementById('journal-text').value;
             const today = new Date().toLocaleDateString('si-LK');
-            const score = habits.length ? Math.round((habits.filter(h => h.completed).length / habits.length) * 100) : 0;
-            historyData = [...historyData.filter(d => d.date !== today), { date: today, score }].slice(-14);
+            state.reflections[today] = text;
+            saveData();
         }
 
-        // --- UI Templates ---
+        function updateTargetDate(val) {
+            state.user.targetDate = val;
+            saveData();
+            render();
+        }
+
+        function shareToWhatsApp() {
+            const score = state.habits.length ? Math.round((state.habits.filter(h => h.completed).length / state.habits.length) * 100) : 0;
+            const text = `🔥 මම අද දවසේ මගේ ඉලක්ක වලින් ${score}% ක් සම්පූර්ණ කළා! \nඔයාගේ වැඩ කටයුතු කොහොමද? 🚀 (via MindsetOS)`;
+            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+        }
+
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(localStorage.getItem(appId));
+            const dl = document.createElement('a');
+            dl.href = dataStr; dl.download = "mindset_os_backup.json"; dl.click();
+        }
+
+        function clearData() {
+            if(confirm("ඔබේ සියලුම දත්ත මකා දැමීමට අවශ්‍යද? මෙය නැවත ලබා ගත නොහැක.")) {
+                localStorage.removeItem(appId); location.reload();
+            }
+        }
+
+        // --- Timer Logic ---
+        function toggleTimer() {
+            if (timerState.isRunning) {
+                clearInterval(timerState.interval);
+                timerState.isRunning = false;
+            } else {
+                timerState.isRunning = true;
+                timerState.interval = setInterval(() => {
+                    if (timerState.timeLeft > 0) {
+                        timerState.timeLeft--;
+                        updateTimerUI();
+                    } else {
+                        clearInterval(timerState.interval);
+                        timerState.isRunning = false;
+                        alert("කාලය අවසන්! " + (timerState.mode === 'focus' ? "දැන් විවේක ගන්න." : "නැවත වැඩ පටන් ගනිමු."));
+                        switchTimerMode(timerState.mode === 'focus' ? 'break' : 'focus');
+                    }
+                }, 1000);
+            }
+            render(); // Re-render to update button state
+        }
+
+        function switchTimerMode(mode) {
+            clearInterval(timerState.interval);
+            timerState.isRunning = false;
+            timerState.mode = mode;
+            timerState.timeLeft = mode === 'focus' ? 25 * 60 : 5 * 60;
+            render();
+        }
+
+        function updateTimerUI() {
+            const mins = Math.floor(timerState.timeLeft / 60).toString().padStart(2, '0');
+            const secs = (timerState.timeLeft % 60).toString().padStart(2, '0');
+            const el = document.getElementById('timer-display');
+            if(el) el.innerText = `${mins}:${secs}`;
+            
+            // Update Circle
+            const total = timerState.mode === 'focus' ? 25 * 60 : 5 * 60;
+            const percentage = ((total - timerState.timeLeft) / total) * 100;
+            const circle = document.getElementById('timer-circle-bg');
+            if(circle) {
+                const color = timerState.mode === 'focus' ? '#4f46e5' : '#10b981';
+                circle.style.background = `conic-gradient(${color} ${percentage}%, #e2e8f0 0deg)`;
+            }
+        }
+
+        // ==========================================
+        // 4. UI RENDER ENGINE (HTML Generation)
+        // ==========================================
+        function getDaysRemaining() {
+            if(!state.user.targetDate) return null;
+            const diff = new Date(state.user.targetDate) - new Date();
+            const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
+            return days > 0 ? days : 0;
+        }
+
         function render() {
             const root = document.getElementById('app-root');
-            if (isNewUser) {
-                root.innerHTML = `
-                <div class="min-h-screen bg-[#0f172a] flex items-center justify-center p-6 text-white animate-fade-in">
-                    <div class="max-w-md w-full bg-slate-800/40 backdrop-blur-2xl rounded-[2.5rem] p-10 border border-slate-700/50 text-center shadow-2xl">
-                        <div class="w-20 h-20 bg-indigo-600 rounded-[2rem] flex items-center justify-center mx-auto mb-8 shadow-xl shadow-indigo-500/20"><i data-lucide="brain" class="w-10 h-10"></i></div>
-                        <h1 class="text-3xl font-black mb-4 tracking-tight">Mindset<span class="text-indigo-400">OS</span></h1>
-                        <p class="text-slate-400 mb-8 font-medium leading-relaxed">විද්‍යාත්මක ක්‍රමවේද හරහා ඔබේ ජීවිතය වඩාත් සාර්ථක කරගන්න.</p>
-                        <input type="text" id="u-name" placeholder="ඔබේ නම ඇතුළත් කරන්න" class="w-full p-5 bg-slate-900/50 border-2 border-slate-700 rounded-2xl mb-6 focus:border-indigo-500 outline-none text-center font-bold text-lg"/>
-                        <button onclick="handleStart()" class="w-full bg-indigo-600 font-black py-5 rounded-2xl hover:bg-indigo-700 transition-all flex items-center justify-center space-x-2"><span>වැඩේ පටන් ගමු</span><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
-                    </div>
-                </div>`;
+            if (state.isNewUser) {
+                root.innerHTML = renderWelcome();
             } else {
+                let content = '';
+                if (state.selectedArticleId) content = renderArticleView();
+                else {
+                    switch(state.activeTab) {
+                        case 'home': content = renderHome(); break;
+                        case 'library': content = renderLibrary(); break;
+                        case 'planner': content = renderPlanner(); break;
+                        case 'timer': content = renderTimer(); break;
+                        case 'stats': content = renderStats(); break;
+                        case 'settings': content = renderSettings(); break;
+                    }
+                }
+
                 root.innerHTML = `
-                <div class="min-h-screen md:pl-20 lg:pl-72 pb-24 md:pb-0">
-                    ${renderNav()}
-                    <main class="max-w-6xl mx-auto p-6 md:p-12 animate-slide-up">
-                        ${selectedArticleId ? renderArticle() : renderTab()}
+                <div class="min-h-screen md:pl-24 lg:pl-72 pb-24 md:pb-0 flex flex-col">
+                    ${renderSidebar()}
+                    <main class="flex-1 max-w-7xl mx-auto w-full p-6 md:p-10 lg:p-12 animate-slide-up">
+                        ${content}
                     </main>
                 </div>`;
+                
+                // Init dynamic UI elements if they exist
+                if(state.activeTab === 'timer' && !state.selectedArticleId) updateTimerUI();
             }
             lucide.createIcons();
         }
 
-        function renderNav() {
-            const navs = [
-                {id:'home', i:'layout', l:'මුල් පිටුව'}, {id:'library', i:'book-open', l:'පුස්තකාලය'},
-                {id:'planner', i:'check-circle', l:'සැලසුම්කරු'}, {id:'stats', i:'bar-chart-2', l:'ප්‍රගතිය'},
-                {id:'settings', i:'settings', l:'සැකසුම්'}
-            ];
+        // --- View Components ---
+
+        function renderWelcome() {
             return `
-            <nav class="fixed bottom-0 left-0 w-full md:top-0 md:w-20 lg:w-72 md:h-full bg-white/80 glass border-t md:border-r border-slate-200 z-50 flex md:flex-col p-4 md:py-10 justify-around md:justify-start space-y-0 md:space-y-4">
-                <div class="hidden lg:flex items-center space-x-3 mb-10 px-6 cursor-pointer" onclick="switchTab('home')">
-                    <div class="bg-indigo-600 p-2 rounded-xl shadow-lg"><i data-lucide="brain" class="text-white w-6 h-6"></i></div>
-                    <span class="font-black text-xl tracking-tighter">MindsetOS</span>
+            <div class="min-h-screen bg-[#0f172a] flex items-center justify-center p-6 text-white animate-fade-in relative overflow-hidden">
+                <div class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-indigo-600/30 rounded-full blur-[100px]"></div>
+                <div class="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-purple-600/30 rounded-full blur-[100px]"></div>
+                
+                <div class="max-w-md w-full bg-slate-800/40 backdrop-blur-2xl rounded-[3rem] p-10 border border-slate-700/50 text-center shadow-2xl relative z-10">
+                    <div class="w-24 h-24 bg-gradient-to-tr from-indigo-500 to-purple-500 rounded-[2rem] flex items-center justify-center mx-auto mb-8 shadow-[0_0_40px_rgba(99,102,241,0.4)]">
+                        <i data-lucide="brain" class="w-12 h-12 text-white"></i>
+                    </div>
+                    <h1 class="text-4xl font-black mb-4 tracking-tight">Mindset<span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">OS</span></h1>
+                    <p class="text-slate-400 mb-8 font-medium">විද්‍යාත්මකව ඔප්පු කළ ක්‍රමවේද හරහා ඔබේ මනස නැවත ක්‍රමලේඛනය කරන්න.</p>
+                    
+                    <div class="space-y-4 mb-8 text-left">
+                        <div>
+                            <label class="text-xs font-bold text-slate-500 uppercase tracking-widest ml-2 mb-2 block">ඔබේ නම</label>
+                            <input type="text" id="init-name" placeholder="උදා: කසුන්" class="w-full p-5 bg-slate-900/60 border-2 border-slate-700 rounded-2xl outline-none focus:border-indigo-500 transition-colors font-bold text-lg"/>
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-slate-500 uppercase tracking-widest ml-2 mb-2 block">මීළඟ ප්‍රධාන ඉලක්කය / විභාගය (දිනය)</label>
+                            <input type="date" id="init-date" class="w-full p-5 bg-slate-900/60 border-2 border-slate-700 rounded-2xl outline-none focus:border-indigo-500 transition-colors font-bold text-slate-300 [color-scheme:dark]"/>
+                        </div>
+                    </div>
+                    
+                    <button onclick="handleStart()" class="w-full bg-white text-slate-900 font-black py-5 rounded-2xl hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center space-x-3 text-lg">
+                        <span>ගමන ආරම්භ කරමු</span><i data-lucide="arrow-right" class="w-6 h-6"></i>
+                    </button>
                 </div>
-                ${navs.map(n => `
-                    <button onclick="switchTab('${n.id}')" class="flex flex-col md:flex-row items-center md:space-x-4 p-3 rounded-2xl transition-all w-full ${activeTab === n.id && !selectedArticleId ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-400 hover:bg-slate-50'}">
-                        <i data-lucide="${n.i}" class="w-6 h-6"></i>
-                        <span class="text-[10px] lg:text-[15px] font-bold mt-1 md:mt-0">${n.l}</span>
-                    </button>`).join('')}
+            </div>`;
+        }
+
+        function renderSidebar() {
+            const tabs = [
+                { id: 'home', icon: 'layout-dashboard', label: 'ප්‍රධාන පුවරුව' },
+                { id: 'planner', icon: 'check-square', label: 'දෛනික සැලසුම්කරු' },
+                { id: 'timer', icon: 'timer', label: 'Deep Work Timer' },
+                { id: 'library', icon: 'book-open', label: 'පුස්තකාලය' },
+                { id: 'stats', icon: 'bar-chart-3', label: 'ප්‍රගතිය' },
+                { id: 'settings', icon: 'settings', label: 'සැකසුම්' }
+            ];
+
+            return `
+            <nav class="fixed bottom-0 left-0 w-full md:top-0 md:w-24 lg:w-72 md:h-full glass-nav z-50 flex md:flex-col p-3 md:p-6 lg:p-8 justify-around md:justify-start space-y-0 md:space-y-4 shadow-[10px_0_30px_rgba(0,0,0,0.02)]">
+                <div class="hidden md:flex flex-col lg:flex-row items-center lg:space-x-4 mb-10 cursor-pointer" onclick="switchTab('home')">
+                    <div class="bg-gradient-to-tr from-indigo-600 to-purple-600 p-3 rounded-2xl shadow-lg shadow-indigo-200 mb-2 lg:mb-0"><i data-lucide="brain" class="text-white w-8 h-8"></i></div>
+                    <div class="hidden lg:block"><h1 class="font-black text-2xl tracking-tighter text-slate-900 leading-none">Mindset<span class="text-indigo-600">OS</span></h1><p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Ultimate Edition</p></div>
+                </div>
+                ${tabs.map(t => `
+                    <button onclick="switchTab('${t.id}')" class="flex flex-col lg:flex-row items-center lg:space-x-4 p-3 lg:p-4 rounded-2xl transition-all w-full relative group ${state.activeTab === t.id && !state.selectedArticleId ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-200 translate-x-1 lg:translate-x-2' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'}">
+                        <i data-lucide="${t.icon}" class="w-6 h-6 lg:w-7 lg:h-7 ${state.activeTab === t.id ? 'scale-110' : 'group-hover:scale-110 transition-transform'}"></i>
+                        <span class="text-[10px] lg:text-[15px] font-bold mt-1 lg:mt-0 ${state.activeTab === t.id && !state.selectedArticleId ? 'text-white' : ''}">${t.label}</span>
+                    </button>
+                `).join('')}
             </nav>`;
         }
 
-        function renderTab() {
-            if(activeTab==='home') return renderHome();
-            if(activeTab==='library') return renderLib();
-            if(activeTab==='planner') return renderPlan();
-            if(activeTab==='stats') return renderStats();
-            return renderSets();
-        }
-
         function renderHome() {
-            const score = habits.length ? Math.round((habits.filter(h => h.completed).length / habits.length) * 100) : 0;
+            const score = state.habits.length ? Math.round((state.habits.filter(h => h.completed).length / state.habits.length) * 100) : 0;
+            const daysLeft = getDaysRemaining();
+            
             return `
-            <div class="space-y-10">
-                <header><h2 class="text-4xl font-black text-slate-900 tracking-tight">ආයුබෝවන්, ${user.name}! 👋</h2><p class="text-slate-500 text-lg mt-2">අද දවස ඔබේ සාර්ථකත්වයේ ආරම්භයයි.</p></header>
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    <div class="lg:col-span-2 bg-slate-900 rounded-[2.5rem] p-10 text-white shadow-2xl relative overflow-hidden cursor-pointer group" onclick="viewArt('dopamine-detox')">
-                        <div class="relative z-10">
-                            <span class="bg-indigo-500 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest mb-4 inline-block">අද දින විශේෂ ලිපිය</span>
-                            <h3 class="text-3xl font-black mb-4 leading-tight">ඔබේ අවධානය 10x වැඩි කරගන්නා අයුරු</h3>
-                            <p class="text-slate-400 mb-8 max-w-md">ඩොපමින් පාලනය කරමින් වැඩෙහි නියැලෙන විද්‍යාත්මක ක්‍රමවේදය දැන් කියවන්න.</p>
-                            <div class="flex items-center space-x-2 text-indigo-400 font-bold group-hover:translate-x-2 transition-transform"><span>කියවන්න</span><i data-lucide="arrow-right" class="w-4 h-4"></i></div>
-                        </div>
-                        <i data-lucide="zap" class="absolute right-[-20px] bottom-[-20px] w-64 h-64 text-white/5"></i>
+            <div class="space-y-10 animate-fade-in">
+                <header class="flex flex-col md:flex-row md:items-end justify-between space-y-4 md:space-y-0">
+                    <div>
+                        <p class="text-indigo-600 font-bold tracking-widest uppercase text-sm mb-2">Welcome Back</p>
+                        <h2 class="text-4xl md:text-5xl font-black text-slate-900 tracking-tight">ආයුබෝවන්, ${state.user.name}! ✨</h2>
                     </div>
-                    <div class="bg-white rounded-[2.5rem] p-8 border border-slate-100 shadow-sm flex flex-col justify-between">
-                        <div><h4 class="font-bold text-slate-400 uppercase text-xs tracking-widest mb-4">අද ප්‍රගතිය</h4><div class="flex items-baseline space-x-1"><span class="text-6xl font-black text-slate-900">${score}</span><span class="text-2xl font-black text-slate-300">%</span></div></div>
-                        <div class="w-full bg-slate-100 h-4 rounded-full mt-6 overflow-hidden"><div class="bg-indigo-600 h-full transition-all duration-1000 progress-glow" style="width:${score}%"></div></div>
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    ${articles.slice(0,3).map(a => `<div onclick="viewArt('${a.id}')" class="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm hover:shadow-md transition-all cursor-pointer"><div class="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center mb-4"><i data-lucide="${a.icon}" class="${a.color} w-6 h-6"></i></div><h4 class="font-bold text-lg leading-tight mb-2">${a.title}</h4><p class="text-xs text-slate-400 line-clamp-2">${a.excerpt}</p></div>`).join('')}
-                </div>
-            </div>`;
-        }
-
-        function renderLib() {
-            return `
-            <div class="space-y-10">
-                <h2 class="text-3xl font-black">පර්යේෂණ පුස්තකාලය</h2>
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    ${articles.map(a => `
-                    <div onclick="viewArt('${a.id}')" class="bg-white rounded-[2rem] p-8 border border-slate-100 shadow-sm hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between">
-                        <div><div class="flex justify-between mb-6"><div class="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center"><i data-lucide="${a.icon}" class="${a.color} w-7 h-7"></i></div><span class="text-[10px] font-bold text-slate-400 bg-slate-50 px-3 py-1 rounded-full h-fit">${a.category}</span></div><h3 class="text-xl font-black mb-4 leading-tight">${a.title}</h3><p class="text-slate-500 text-sm leading-relaxed mb-8">${a.excerpt}</p></div>
-                        <button class="w-full py-4 bg-slate-50 font-bold rounded-xl text-slate-700 hover:bg-slate-900 hover:text-white transition-all">කියවන්න</button>
-                    </div>`).join('')}
-                </div>
-            </div>`;
-        }
-
-        function renderArticle() {
-            const a = articles.find(x => x.id === selectedArticleId);
-            return `
-            <div class="max-w-3xl mx-auto space-y-10">
-                <button onclick="switchTab('library')" class="flex items-center space-x-2 text-slate-400 hover:text-slate-900 font-bold transition-all"><i data-lucide="arrow-left" class="w-5 h-5"></i><span>ආපසු</span></button>
-                <header class="space-y-4 text-center md:text-left">
-                    <span class="bg-indigo-100 text-indigo-700 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest">${a.category}</span>
-                    <h2 class="text-4xl md:text-5xl font-black leading-tight">${a.title}</h2>
-                    <p class="text-slate-400 font-bold text-sm">By ${a.author} • ${a.readTime} කියවීමක්</p>
+                    ${daysLeft !== null ? `
+                    <div class="bg-white px-6 py-4 rounded-3xl shadow-sm border border-slate-100 flex items-center space-x-4">
+                        <div class="p-3 bg-red-50 rounded-2xl"><i data-lucide="flame" class="w-6 h-6 text-red-500"></i></div>
+                        <div><p class="text-xs font-bold text-slate-400 uppercase tracking-widest">ඉලක්කයට තවත්</p><p class="text-2xl font-black text-slate-800">${daysLeft} <span class="text-sm text-slate-500">දිනයි</span></p></div>
+                    </div>` : ''}
                 </header>
-                <div class="prose prose-slate space-y-8">
-                    <p class="text-xl text-slate-600 leading-relaxed font-medium italic border-l-4 border-indigo-200 pl-6 py-2">${a.intro}</p>
-                    ${a.sections.map(s => `<div class="space-y-3"><h3 class="text-2xl font-black text-slate-800">${s.title}</h3><p class="text-lg text-slate-600 leading-relaxed">${s.text}</p></div>`).join('')}
-                    <div class="bg-slate-900 rounded-[2.5rem] p-10 text-white shadow-2xl"><div class="flex items-center space-x-3 mb-4"><i data-lucide="dna" class="text-indigo-400 w-6 h-6"></i><h4 class="text-xl font-black uppercase tracking-widest">විද්‍යාත්මක පදනම</h4></div><p class="text-slate-300 text-lg leading-relaxed">${a.science}</p></div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Progress Card -->
+                    <div class="bg-white rounded-[3rem] p-10 border border-slate-100 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.05)] flex flex-col justify-between card-hover transition-all">
+                        <div>
+                            <div class="flex justify-between items-center mb-6">
+                                <h4 class="font-black text-slate-400 uppercase text-xs tracking-widest">අද දෛනික ප්‍රගතිය</h4>
+                                <div class="p-2 bg-indigo-50 rounded-xl"><i data-lucide="activity" class="w-5 h-5 text-indigo-600"></i></div>
+                            </div>
+                            <div class="flex items-baseline space-x-2"><span class="text-7xl font-black text-slate-900 tracking-tighter">${score}</span><span class="text-3xl font-black text-slate-300">%</span></div>
+                        </div>
+                        <div class="space-y-6 mt-8">
+                            <div class="w-full bg-slate-100 h-6 rounded-full overflow-hidden p-1 border border-slate-200">
+                                <div class="bg-gradient-to-r from-indigo-500 to-purple-500 h-full rounded-full transition-all duration-1000 progress-glow" style="width:${score}%"></div>
+                            </div>
+                            <button onclick="shareToWhatsApp()" class="w-full py-4 bg-[#25D366]/10 text-[#25D366] font-black rounded-2xl flex items-center justify-center space-x-3 hover:bg-[#25D366]/20 transition-colors">
+                                <i data-lucide="message-circle" class="w-6 h-6"></i><span>WhatsApp හි යවන්න</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Recommended Article -->
+                    <div class="lg:col-span-2 bg-slate-900 rounded-[3rem] p-10 md:p-14 text-white shadow-2xl relative overflow-hidden cursor-pointer group" onclick="viewArticle('procrastination')">
+                        <div class="absolute inset-0 bg-gradient-to-br from-indigo-600/30 to-purple-600/30 opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+                        <div class="relative z-10 max-w-lg">
+                            <span class="bg-white/10 backdrop-blur-md px-4 py-2 rounded-full text-xs font-black uppercase tracking-widest mb-6 inline-block border border-white/10">Today's Focus</span>
+                            <h3 class="text-4xl md:text-5xl font-black mb-6 leading-tight">වැඩ කල්දැමීම විද්‍යාත්මකව නවතමු.</h3>
+                            <p class="text-slate-400 mb-10 text-lg md:text-xl">Amydala හි බිය පාලනය කරමින් විනාඩි 5න් වැඩ ආරම්භ කරන ක්‍රමය ඉගෙන ගන්න.</p>
+                            <div class="flex items-center space-x-3 text-indigo-400 font-bold text-lg group-hover:text-white transition-colors"><span>ලිපිය කියවන්න</span><i data-lucide="arrow-right" class="w-6 h-6 group-hover:translate-x-2 transition-transform"></i></div>
+                        </div>
+                        <i data-lucide="coffee" class="absolute right-[-10%] bottom-[-10%] w-96 h-96 text-white/[0.03] group-hover:scale-110 transition-transform duration-1000 group-hover:rotate-12"></i>
+                    </div>
                 </div>
             </div>`;
         }
 
-        function renderPlan() {
+        function renderPlanner() {
+            const today = new Date().toLocaleDateString('si-LK');
+            const todayJournal = state.reflections[today] || '';
+
             return `
-            <div class="max-w-2xl mx-auto space-y-10">
-                <h2 class="text-3xl font-black text-center">සැලසුම්කරු</h2>
-                <div class="bg-white p-3 rounded-[2rem] shadow-sm border border-slate-100 flex space-x-2">
-                    <input type="text" id="h-in" onkeydown="if(event.key==='Enter')addHabit()" placeholder="අද මොනවාද කරන්නේ?..." class="flex-1 bg-transparent px-6 py-4 outline-none font-bold text-lg"/>
-                    <button onclick="addHabit()" class="bg-indigo-600 text-white px-8 py-4 rounded-2xl font-black hover:bg-indigo-700 transition-all">එක් කරන්න</button>
+            <div class="max-w-4xl mx-auto space-y-12 pb-10">
+                <header class="text-center space-y-4">
+                    <div class="w-20 h-20 bg-indigo-50 rounded-[2rem] flex items-center justify-center mx-auto mb-6"><i data-lucide="check-square" class="w-10 h-10 text-indigo-600"></i></div>
+                    <h2 class="text-4xl md:text-5xl font-black tracking-tight text-slate-900">දෛනික සැලසුම්කරු</h2>
+                    <p class="text-slate-500 text-lg font-medium">කුඩා පුරුදු වලින් ලොකු වෙනසක්.</p>
+                </header>
+
+                <!-- Input Area -->
+                <div class="bg-white p-4 rounded-[2.5rem] shadow-[0_10px_40px_-10px_rgba(0,0,0,0.05)] border border-slate-100 flex flex-col md:flex-row space-y-4 md:space-y-0 md:space-x-4">
+                    <input type="text" id="habit-text" onkeydown="if(event.key==='Enter')addHabit()" placeholder="අද මොනවාද කරන්නේ?..." class="flex-1 px-6 py-4 bg-slate-50 rounded-2xl outline-none font-bold text-lg text-slate-800 focus:bg-indigo-50 focus:ring-2 focus:ring-indigo-100 transition-all"/>
+                    <select id="habit-cat" class="px-6 py-4 bg-slate-50 rounded-2xl outline-none font-bold text-slate-600 cursor-pointer appearance-none">
+                        ${Object.keys(categories).map(k => `<option value="${k}">${categories[k].name}</option>`).join('')}
+                    </select>
+                    <button onclick="addHabit()" class="bg-slate-900 text-white px-10 py-4 rounded-2xl font-black hover:bg-indigo-600 active:scale-95 transition-all text-lg shadow-lg hover:shadow-indigo-200">එක් කරන්න</button>
                 </div>
-                <div class="space-y-4">
-                    ${habits.map(h => `
-                    <div class="flex items-center justify-between p-6 bg-white border-2 rounded-[2rem] transition-all ${h.completed?'border-indigo-100 bg-indigo-50/20 opacity-70':'border-slate-50'}">
-                        <div class="flex items-center space-x-4">
-                            <button onclick="toggleH(${h.id})" class="w-10 h-10 rounded-xl border-4 flex items-center justify-center transition-all ${h.completed?'bg-indigo-600 border-indigo-600 text-white':'border-slate-200'}">${h.completed?'<i data-lucide="check" class="w-5 h-5"></i>':''}</button>
-                            <span class="font-bold text-xl ${h.completed?'line-through text-slate-400':'text-slate-800'}">${h.text}</span>
+
+                <!-- Habits List -->
+                <div class="space-y-5">
+                    ${state.habits.length === 0 ? `
+                        <div class="text-center py-20 bg-slate-50/50 rounded-[3rem] border-2 border-dashed border-slate-200">
+                            <i data-lucide="wind" class="w-16 h-16 text-slate-300 mx-auto mb-4"></i>
+                            <p class="text-slate-400 font-bold text-xl">තවමත් වැඩ සටහන් කර නැත.</p>
+                        </div>` 
+                    : state.habits.map((h, i) => {
+                        const cat = categories[h.category] || categories['Other'];
+                        return `
+                        <div class="flex flex-col md:flex-row md:items-center justify-between p-6 md:p-8 bg-white border-2 rounded-[2rem] transition-all duration-300 card-hover ${h.completed ? 'border-indigo-100 bg-indigo-50/30' : 'border-slate-100'}" style="animation: slideUp ${0.3 + (i*0.1)}s ease-out forwards; opacity:0;">
+                            <div class="flex items-center space-x-6 mb-4 md:mb-0">
+                                <button onclick="toggleHabit(${h.id})" class="w-14 h-14 shrink-0 rounded-2xl border-[3px] flex items-center justify-center transition-all duration-300 ${h.completed ? 'bg-indigo-600 border-indigo-600 text-white scale-95' : 'border-slate-200 bg-slate-50 hover:border-indigo-400'}">
+                                    ${h.completed ? '<i data-lucide="check" class="w-8 h-8"></i>' : ''}
+                                </button>
+                                <div>
+                                    <span class="inline-block px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-lg border mb-2 ${cat.color}">${cat.name}</span>
+                                    <p class="font-black text-2xl transition-all duration-300 ${h.completed ? 'line-through text-slate-400' : 'text-slate-800'}">${h.text}</p>
+                                </div>
+                            </div>
+                            <button onclick="deleteHabit(${h.id})" class="text-slate-300 hover:text-red-500 hover:bg-red-50 p-4 rounded-xl transition-all self-end md:self-auto"><i data-lucide="trash-2" class="w-6 h-6"></i></button>
+                        </div>`;
+                    }).join('')}
+                </div>
+
+                <!-- Daily Journal -->
+                <div class="mt-16 bg-white p-10 rounded-[3rem] shadow-sm border border-slate-100">
+                    <div class="flex items-center space-x-4 mb-8">
+                        <div class="p-4 bg-purple-100 rounded-2xl text-purple-600"><i data-lucide="book-heart" class="w-8 h-8"></i></div>
+                        <div>
+                            <h3 class="text-3xl font-black text-slate-900">දවසේ සටහන (Journal)</h3>
+                            <p class="text-slate-500 font-bold text-sm mt-1">අද දවස ගැන ආපසු හැරී බලමු.</p>
                         </div>
-                        <button onclick="delH(${h.id})" class="text-slate-300 hover:text-red-500 transition-colors"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+                    </div>
+                    <textarea id="journal-text" onblur="saveJournal()" placeholder="අද දවසේ හොඳම දේ මොකක්ද? හෙට හදාගන්න ඕන දේ මොකක්ද?..." class="w-full bg-slate-50 p-8 rounded-3xl outline-none font-medium text-slate-700 text-lg h-48 resize-none border-2 border-transparent focus:border-purple-300 focus:bg-white transition-all shadow-inner"></textarea>
+                </div>
+            </div>`;
+        }
+
+        function renderTimer() {
+            return `
+            <div class="max-w-xl mx-auto space-y-12 text-center pb-20">
+                <header class="space-y-4">
+                    <div class="w-20 h-20 bg-indigo-50 rounded-[2rem] flex items-center justify-center mx-auto mb-6"><i data-lucide="timer" class="w-10 h-10 text-indigo-600"></i></div>
+                    <h2 class="text-4xl font-black text-slate-900 tracking-tight">Deep Work Timer</h2>
+                    <p class="text-slate-500 font-medium text-lg">කිසිදු බාධාවකින් තොරව එක් කාර්යයක නිරත වන්න.</p>
+                </header>
+
+                <div class="bg-white p-12 rounded-[3rem] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.1)] border border-slate-100 relative overflow-hidden">
+                    <!-- Mode Switcher -->
+                    <div class="flex justify-center space-x-4 mb-12 relative z-10">
+                        <button onclick="switchTimerMode('focus')" class="px-6 py-3 rounded-2xl font-bold text-sm transition-all ${timerState.mode === 'focus' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}">Focus (25m)</button>
+                        <button onclick="switchTimerMode('break')" class="px-6 py-3 rounded-2xl font-bold text-sm transition-all ${timerState.mode === 'break' ? 'bg-green-500 text-white shadow-lg shadow-green-200' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}">Break (5m)</button>
+                    </div>
+
+                    <!-- Timer Circle -->
+                    <div class="relative w-64 h-64 mx-auto mb-12 flex items-center justify-center">
+                        <div id="timer-circle-bg" class="absolute inset-0 timer-circle transition-all duration-1000" style="background: conic-gradient(${timerState.mode === 'focus' ? '#4f46e5' : '#10b981'} 0%, #e2e8f0 0deg)"></div>
+                        <div class="absolute inset-2 bg-white rounded-full flex items-center justify-center shadow-inner">
+                            <span id="timer-display" class="text-7xl font-black tracking-tighter text-slate-800">25:00</span>
+                        </div>
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="flex justify-center space-x-6 relative z-10">
+                        <button onclick="toggleTimer()" class="w-20 h-20 rounded-full flex items-center justify-center text-white transition-all shadow-xl hover:scale-110 active:scale-95 ${timerState.isRunning ? 'bg-rose-500 shadow-rose-200' : 'bg-slate-900 shadow-slate-300'}">
+                            <i data-lucide="${timerState.isRunning ? 'pause' : 'play'}" class="w-8 h-8 ml-${timerState.isRunning ? '0' : '1'}"></i>
+                        </button>
+                        <button onclick="switchTimerMode('${timerState.mode}')" class="w-20 h-20 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 transition-all active:scale-95">
+                            <i data-lucide="rotate-ccw" class="w-8 h-8"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function renderLibrary() {
+            return `
+            <div class="space-y-12 pb-20">
+                <header>
+                    <h2 class="text-4xl md:text-5xl font-black tracking-tight text-slate-900">පර්යේෂණ පුස්තකාලය</h2>
+                    <p class="text-slate-500 text-lg mt-4 font-medium">විද්‍යාත්මකව තහවුරු කළ මනෝවිද්‍යාත්මක සංකල්ප.</p>
+                </header>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    ${articles.map((a, i) => `
+                    <div onclick="viewArticle('${a.id}')" class="bg-white rounded-[3rem] p-10 border border-slate-100 shadow-sm card-hover cursor-pointer flex flex-col justify-between" style="animation: slideUp ${0.3 + (i*0.1)}s ease-out forwards; opacity:0;">
+                        <div>
+                            <div class="flex justify-between items-start mb-8">
+                                <div class="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center"><i data-lucide="${a.icon}" class="${a.color} w-8 h-8"></i></div>
+                                <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest bg-slate-50 px-3 py-1.5 rounded-xl">${a.category}</span>
+                            </div>
+                            <h3 class="text-2xl font-black mb-4 leading-tight">${a.title}</h3>
+                            <p class="text-slate-500 font-medium mb-8 leading-relaxed line-clamp-3">${a.excerpt}</p>
+                        </div>
+                        <button class="w-full py-5 bg-slate-50 font-black rounded-2xl text-slate-700 hover:bg-slate-900 hover:text-white transition-all duration-300">ලිපිය කියවන්න</button>
                     </div>`).join('')}
+                </div>
+            </div>`;
+        }
+
+        function renderArticleView() {
+            const a = articles.find(x => x.id === state.selectedArticleId);
+            return `
+            <div class="max-w-3xl mx-auto space-y-12 pb-20 animate-fade-in">
+                <button onclick="switchTab('library')" class="flex items-center space-x-3 text-slate-500 hover:text-slate-900 font-black transition-all bg-white px-6 py-3 rounded-2xl shadow-sm border border-slate-100 w-fit">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i><span>පුස්තකාලයට යන්න</span>
+                </button>
+                <header class="space-y-6">
+                    <span class="bg-indigo-50 text-indigo-600 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest">${a.category}</span>
+                    <h2 class="text-4xl md:text-5xl lg:text-6xl font-black text-slate-900 leading-[1.1] tracking-tight">${a.title}</h2>
+                    <div class="flex items-center space-x-6 text-slate-400 font-bold text-sm pt-4">
+                        <span class="flex items-center space-x-2"><i data-lucide="clock" class="w-4 h-4"></i><span>${a.readTime}</span></span>
+                        <span class="flex items-center space-x-2"><i data-lucide="user" class="w-4 h-4"></i><span>By ${a.author}</span></span>
+                    </div>
+                </header>
+                <div class="space-y-10">
+                    <p class="text-2xl text-slate-600 leading-relaxed font-medium italic border-l-4 border-indigo-300 pl-8 py-2">${a.intro}</p>
+                    <div class="space-y-12 pt-8">
+                        ${a.sections.map((s, i) => `
+                        <div class="space-y-4">
+                            <h3 class="text-2xl font-black text-slate-800 flex items-center space-x-4"><span class="text-indigo-200">0${i+1}</span><span>${s.title.replace(/^[0-9.]+\s/, '')}</span></h3>
+                            <p class="text-xl text-slate-600 leading-relaxed font-medium pl-12 border-l-2 border-slate-100">${s.text}</p>
+                        </div>`).join('')}
+                    </div>
+                    <div class="bg-slate-900 rounded-[3rem] p-12 text-white mt-16 shadow-2xl relative overflow-hidden">
+                        <i data-lucide="dna" class="absolute right-[-20px] bottom-[-20px] w-64 h-64 text-white/5 rotate-12"></i>
+                        <div class="relative z-10">
+                            <div class="flex items-center space-x-4 mb-6"><div class="p-3 bg-white/10 rounded-2xl"><i data-lucide="microscope" class="w-6 h-6 text-indigo-400"></i></div><h4 class="text-xl font-black uppercase tracking-widest text-indigo-300">විද්‍යාත්මක පදනම</h4></div>
+                            <p class="text-slate-300 text-xl leading-relaxed font-medium">${a.science}</p>
+                        </div>
+                    </div>
                 </div>
             </div>`;
         }
 
         function renderStats() {
             return `
-            <div class="space-y-12">
-                <h2 class="text-3xl font-black text-center">ප්‍රගති විශ්ලේෂණය</h2>
-                <div class="bg-white p-10 rounded-[3rem] border border-slate-100 shadow-sm">
-                    <div class="flex items-end justify-between h-64 space-x-2">
-                        ${historyData.map(d => `<div class="flex-1 flex flex-col items-center group relative"><div class="absolute bottom-full mb-2 bg-slate-800 text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">${d.score}%</div><div class="w-full bg-indigo-500 rounded-t-lg transition-all" style="height:${d.score}%"></div><span class="text-[8px] text-slate-400 mt-2 rotate-45">${d.date.split('/')[0]}/${d.date.split('/')[1]}</span></div>`).join('')}
+            <div class="space-y-12 pb-20">
+                <header class="text-center"><h2 class="text-4xl font-black text-slate-900">ප්‍රගති විශ්ලේෂණය</h2></header>
+                <div class="bg-white p-8 md:p-14 rounded-[3rem] border border-slate-100 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.05)]">
+                    <h4 class="font-black mb-12 text-slate-400 uppercase text-xs tracking-widest text-center">පසුගිය දින 14 ක ප්‍රස්ථාරය</h4>
+                    <div class="flex items-end justify-between h-72 space-x-2 md:space-x-4">
+                        ${state.history.length === 0 ? `<div class="w-full h-full flex flex-col items-center justify-center text-slate-300"><i data-lucide="bar-chart-2" class="w-16 h-16 mb-4 opacity-50"></i><p class="font-bold">තවමත් දත්ත නොමැත.</p></div>` :
+                        state.history.map(d => `
+                        <div class="flex-1 flex flex-col items-center group relative h-full justify-end">
+                            <div class="absolute bottom-[calc(${Math.max(d.score, 5)}%+10px)] bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded-lg opacity-0 group-hover:opacity-100 transition-all z-10 translate-y-2 group-hover:translate-y-0">${d.score}%</div>
+                            <div class="w-full bg-indigo-500 rounded-xl transition-all hover:bg-indigo-400 shadow-md group-hover:shadow-indigo-300" style="height:${Math.max(d.score, 5)}%"></div>
+                            <span class="text-[9px] md:text-xs font-black text-slate-400 mt-4 rotate-45 md:rotate-0">${d.date.split('/')[0]}/${d.date.split('/')[1]}</span>
+                        </div>`).join('')}
                     </div>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-center">
-                    <div class="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm"><h4 class="text-4xl font-black">${historyData.length}</h4><p class="text-slate-400 text-xs font-bold uppercase tracking-widest mt-2">භාවිතා කළ දින</p></div>
-                    <div class="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm"><h4 class="text-2xl font-black">${user.joined}</h4><p class="text-slate-400 text-xs font-bold uppercase tracking-widest mt-2">ආරම්භ කළ දිනය</p></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-center">
+                    <div class="bg-white p-12 rounded-[3rem] border border-slate-100 shadow-sm"><div class="w-16 h-16 bg-yellow-50 rounded-2xl flex items-center justify-center mx-auto mb-6"><i data-lucide="star" class="w-8 h-8 text-yellow-500"></i></div><h4 class="text-5xl font-black text-slate-900 mb-2">${state.history.length}</h4><p class="text-slate-400 text-xs font-bold uppercase tracking-widest">භාවිතා කළ දින ගණන</p></div>
+                    <div class="bg-white p-12 rounded-[3rem] border border-slate-100 shadow-sm"><div class="w-16 h-16 bg-green-50 rounded-2xl flex items-center justify-center mx-auto mb-6"><i data-lucide="calendar-days" class="w-8 h-8 text-green-500"></i></div><h4 class="text-3xl font-black text-slate-900 mb-2 mt-4">${state.user.joined}</h4><p class="text-slate-400 text-xs font-bold uppercase tracking-widest">ආරම්භ කළ දිනය</p></div>
                 </div>
             </div>`;
         }
 
-        function renderSets() {
+        function renderSettings() {
             return `
-            <div class="max-w-xl mx-auto space-y-8">
-                <h2 class="text-3xl font-black">සැකසුම්</h2>
-                <div class="bg-white p-10 rounded-[2.5rem] border border-slate-100 shadow-sm space-y-8 text-center">
-                    <button onclick="exportData()" class="w-full py-5 bg-indigo-50 text-indigo-700 font-bold rounded-2xl flex items-center justify-center space-x-2"><i data-lucide="download" class="w-5 h-5"></i><span>දත්ත බැකප් (Backup)</span></button>
-                    <button onclick="if(confirm('සියල්ල මකන්නද?')) { localStorage.removeItem(appId); location.reload(); }" class="w-full py-5 border-4 border-red-50 text-red-500 font-bold rounded-2xl hover:bg-red-50">දත්ත මකා දමන්න</button>
+            <div class="max-w-2xl mx-auto space-y-10 pb-20">
+                <header><h2 class="text-4xl font-black text-slate-900">සැකසුම්</h2></header>
+                <div class="bg-white p-10 md:p-12 rounded-[3rem] border border-slate-100 shadow-sm space-y-10">
+                    
+                    <div class="space-y-4">
+                        <label class="font-black text-lg text-slate-800">මීළඟ ඉලක්ක දිනය (Exam/Goal)</label>
+                        <p class="text-sm text-slate-500 font-medium">මෙම දිනයට අනුව මුල් පිටුවේ Countdown එක ක්‍රියාත්මක වේ.</p>
+                        <input type="date" value="${state.user.targetDate}" onchange="updateTargetDate(this.value)" class="w-full p-5 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none font-bold text-slate-700 focus:border-indigo-500 transition-colors"/>
+                    </div>
+
+                    <div class="pt-8 border-t border-slate-100">
+                        <div class="flex flex-col md:flex-row items-center justify-between space-y-6 md:space-y-0 md:space-x-4">
+                            <div>
+                                <h4 class="font-black text-xl text-slate-800">දත්ත Backup කිරීම</h4>
+                                <p class="text-slate-500 font-medium text-sm mt-1">ඔබේ දත්ත වෙනත් උපකරණයකට ගෙනයාමට.</p>
+                            </div>
+                            <button onclick="exportData()" class="w-full md:w-auto px-8 py-4 bg-indigo-50 text-indigo-700 font-black rounded-2xl hover:bg-indigo-100 transition-colors flex items-center justify-center space-x-2"><i data-lucide="download" class="w-5 h-5"></i><span>Download</span></button>
+                        </div>
+                    </div>
+
+                    <div class="pt-8 border-t border-slate-100">
+                        <button onclick="clearData()" class="w-full py-5 border-4 border-red-50 text-red-500 font-black rounded-3xl hover:bg-red-50 transition-colors flex items-center justify-center space-x-3 text-lg"><i data-lucide="alert-triangle" class="w-6 h-6"></i><span>සියලු දත්ත මකා දමන්න</span></button>
+                    </div>
                 </div>
+                <p class="text-center text-slate-300 font-black text-[10px] uppercase tracking-[0.3em] mt-10">MindsetOS Ultimate Edition v5</p>
             </div>`;
         }
 
-        function exportData() {
-            const s = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ user, habits, history: historyData }));
-            const a = document.createElement('a'); a.href = s; a.download = "mindset_os_data.json"; a.click();
-        }
-
-        // --- Start ---
-        init();
+        // --- Start Application ---
+        initApp();
     </script>
 </body>
 </html>
